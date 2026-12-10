@@ -1,0 +1,49 @@
+name: vendor-upstream
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vendor-upstream.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch app-craft-pro
+        run: |
+          set -e
+          curl -sSL -o /tmp/a.zip https://codeload.github.com/GitUser-Ov/app-craft-pro/zip/refs/heads/main
+          rm -rf /tmp/a && mkdir -p /tmp/a && unzip -q /tmp/a.zip -d /tmp/a
+          rm -rf upstream/app-craft-pro
+          mkdir -p upstream
+          mv /tmp/a/app-craft-pro-main upstream/app-craft-pro
+
+      - name: Fetch ui-ux-pro-max
+        run: |
+          set -e
+          curl -sSL -o /tmp/b.zip https://codeload.github.com/nextlevelbuilder/ui-ux-pro-max-skill/zip/refs/heads/main
+          rm -rf /tmp/b && mkdir -p /tmp/b && unzip -q /tmp/b.zip -d /tmp/b
+          rm -rf upstream/ui-ux-pro-max
+          mv /tmp/b/ui-ux-pro-max-skill-main/.claude/skills/ui-ux-pro-max upstream/ui-ux-pro-max
+
+      - name: Report and commit
+        run: |
+          set -e
+          du -sh upstream/* || true
+          git status --short | head -20
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "wangye-skill-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: vendor upstream skills ($(date -u +%Y-%m-%d))"
+            git push
+          else
+            echo "upstream 无变化"
+          fi
